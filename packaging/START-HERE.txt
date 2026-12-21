@@ -1,10 +1,13 @@
-Skill Doctor 0.4.1  |  Windows x64 · Codex 公开内测版
+Skill Orchestrator 0.4.1  |  Windows x64 · Codex 公开内测版
+
+装了很多技能，不知道怎么选？直接告诉 Codex 你要做什么。Skill Orchestrator 会按任务推荐技能，
+让 Codex 在需要时读取工作方法，交付前再核对关键细节。你不需要背技能名。
 
 让 AI 助手安装
 
 先在本机启动并登录一次 Windows 版 Codex。把以下内容发给能操作本机文件和终端的 AI 助手。
 
-  请帮我安装 Skill Doctor，按 https://github.com/jiangzengyuang-jisoo/skill-doctor/blob/v0.4.1/INSTALL.md
+  请帮我安装 Skill Orchestrator，按 https://github.com/jiangzengyuang-jisoo/skill-orchestrator/blob/v0.4.1/INSTALL.md
   校验安装包、预检并说明影响，在对话里让我选独立托管或原生兼容。等我选好再安装并验证。不要关闭 Codex。
 
 若安装包已经下载，请把原 ZIP 和同名 .sha256 文件的位置告诉助手。只使用可信来源的完整安装包。
@@ -20,14 +23,16 @@ Skill Doctor 0.4.1  |  Windows x64 · Codex 公开内测版
                   如果安装前已关闭自动技能列表，兼容模式不会强制打开。
 2. 重启 Codex 后在新对话里试试这个例子。
 
-  请用 Skill Doctor 搜索并读取 table-check。A 卖出 12 件，每件 50 元，B 卖出 8 件，
-  每件 80 元。报表合计 1,340 元。请复算并指出差额。
+  请帮我核对这份销售报表。产品 A 卖出 12 件，单价 50 元。产品 B 卖出 8 件，单价 80 元。报表合计 1,340 元。请列出复算过程和差额。
 
 3. 正确合计为 1,240 元，报表多计 100 元。双击 Open.cmd，在调用记录里检查 table-check。
+   若没有记录，可补充“请先检索已安装的技能，再用适合的方法复核”。
    检索表示推荐，读取表示正文已返回。模型根据任务决定是否调用。概览是快照，重新运行 Open.cmd 刷新。
    脚本执行、工具调用和权限确认仍由 Codex 处理。
 
 管理与升级
+
+Skill Orchestrator 原名 Skill Doctor。为兼容已有安装，目录、环境变量和 MCP 标识沿用旧名称。
 
 从 0.1.0 至 0.4.0 的原版安装包升级，可直接用新版助手流程或上述两个入口之一，不必先卸载。
 安装器核对原文件后原地升级，保留个人技能、日志和配置备份。如果拒绝升级，请先核对报错和原文件。
@@ -35,7 +40,7 @@ Skill Doctor 0.4.1  |  Windows x64 · Codex 公开内测版
 
   Managed.cmd         安装或切到独立托管
   Enable.cmd          切到原生兼容
-  Restore-Native.cmd  直接停用 Doctor，恢复原配置，保留程序、技能和记录
+  Restore-Native.cmd  直接停用 Skill Orchestrator，恢复原配置，保留程序、技能和记录
   Disable.cmd         先询问确认再恢复原生模式
   Open.cmd            查看本机技能、推荐和读取记录、体检提示
   Uninstall.cmd       完全退出 Codex 后再运行。移除程序、概览和日志，保留个人技能和配置备份
@@ -47,7 +52,7 @@ Skill Doctor 0.4.1  |  Windows x64 · Codex 公开内测版
 
 安装器备份并追加带标记的 Codex 配置与全局指令，支持 CODEX_HOME 和已有 AGENTS.override.md。
 独立托管会把 skills.include_instructions 设为 false，停止自动注入原生技能列表，Codex 仍可能扫描本地目录。
-恢复时只还原 Doctor 修改过的设置，原来已关闭时保留用户后续修改。管理脚本不会搬走原有技能或修改技能正文。
+恢复时只还原 Skill Orchestrator 修改过的设置，原来已关闭时保留用户后续修改。管理脚本不会搬走原有技能或修改技能正文。
 默认写入用户目录的 .skill-doctor，原配置备份在 snapshots。备份可能含敏感配置，请勿分享。
 扫描本机 .codex/skills、.agents/skills、服务当前项目的 .agents/skills，以及 .skill-doctor/skills。
 Open.cmd 显示全局和内置技能，独立托管时还会查询插件和系统技能。项目技能按 Codex 启动 MCP 服务时的目录查找。
@@ -66,21 +71,21 @@ Open.cmd 显示全局和内置技能，独立托管时还会查询插件和系�
 参考资料不是有效 UTF-8 时只列出路径，请把原件另存为 UTF-8 再试。遇到未识别依赖请先核对工具和权限。
 若依赖的插件、运行环境或授权在当前会话中不可用，可运行 Enable.cmd 切回兼容模式。
 
-Skill Doctor 不上传数据、不自动收集反馈。会在本机保留最近 200 条候选或读取记录，
+Skill Orchestrator 不上传数据、不自动收集反馈。会在本机保留最近 200 条候选或读取记录，
 包括时间、阶段、技能名与匹配原因，不记录你的问题和技能正文。
 技能名、摘要、读取的内容和相关路径可能进入 Codex 的模型上下文，请勿在技能里保存秘密。
 使用 Codex 仍会消耗你自己的模型额度。不要发送个人配置、备份、完整日志或含隐私的截图。
 
 独立托管普通检索默认最多返回 3 个候选，只展示摘要。选中后才读取正文，首页附带资源清单和依赖提示。
-参考资料可按需读取，脚本、模板和数据只列路径。Doctor 不运行技能脚本，不会替你安装依赖或授予权限。
+参考资料可按需读取，脚本、模板和数据只列路径。Skill Orchestrator 不运行技能脚本，不会替你安装依赖或授予权限。
 有会话标识时，重复检索、普通检索命中完全相同的有序候选或重复读取同一页会提示复用，不重复写入记录。
 客户端没有提供会话标识时，每次仍会返回完整结果。指定阶段时可用“周报”或 billing 等单个关键词。
 如果对话压缩后找不到先前结果，可要求 Codex 用 refresh=true 重读。流程开销取决于任务，无法保证更省额度。
 
 遇到问题
 
-自定义 CODEX_HOME 或 SKILL_DOCTOR_HOME 时，请使用带盘符的完整路径（如 D:\Tools\SkillDoctor）
-或完整 UNC 共享路径。新版会在写入前拒绝 \Tools\SkillDoctor、D:Tools 等路径。
+自定义 CODEX_HOME 或 SKILL_DOCTOR_HOME 时，请使用带盘符的完整路径（如 D:\Tools\SkillOrchestrator）
+或完整 UNC 共享路径。新版会在写入前拒绝 \Tools\SkillOrchestrator、D:Tools 等路径。
 旧版如使用了缺少盘符的路径，请先将环境变量补全为原安装位置的完整路径，再使用新版升级、恢复或卸载。
 如果旧版卸载失败且 installation.json 已丢失，请先备份并核对残留文件。不要直接删除整个安装目录。
 

@@ -570,7 +570,7 @@ describe("0.2 independent mode", () => {
     expect(registration(p)?.id).not.toBe(previous?.id);
     expect(toml(installed).skills).toMatchObject({ include_instructions: false });
     expect(installed.match(/\[mcp_servers.skill_doctor\]/g)).toHaveLength(1);
-    expect(read(agent).match(/## Skill Doctor/g)).toHaveLength(1);
+    expect(read(agent).match(/## Skill Orchestrator/g)).toHaveLength(1);
     expect(status(p)).toBe("独立托管");
     manage(p, "managed", source);
     manage(p, "install", source);
@@ -786,7 +786,7 @@ describe("0.2.2 catalog restoration", () => {
     file(p.config, changed);
     expect(() => manage(p, "disable", source)).toThrow(/切换技能目录/);
     expect(read(p.config)).toBe(changed);
-    expect(read(agent)).toContain("## Skill Doctor");
+    expect(read(agent)).toContain("## Skill Orchestrator");
   });
 });
 

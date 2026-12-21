@@ -1,6 +1,8 @@
-# Skill Doctor v0.4.1 · AI 助手安装指南
+# Skill Orchestrator v0.4.1 · AI 助手安装指南
 
-适用于有本机终端权限的助手。目标是给当前用户的 **Windows x64 本机版 Codex** 安装或升级 Skill Doctor。用户可以继续正在进行的对话。无需管理员权限，不关闭进程，不重启应用，不改变执行策略。
+适用于有本机终端权限的助手。目标是给当前用户的 **Windows x64 本机版 Codex** 安装或升级 Skill Orchestrator。用户可以继续正在进行的对话。无需管理员权限，不关闭进程，不重启应用，不改变执行策略。
+
+Skill Orchestrator 原名 Skill Doctor。为兼容已有安装，保留 `SKILL_DOCTOR_HOME`、`.skill-doctor`、`doctor.mjs` 和 `skill_doctor` 标识。无需重命名本机目录。
 
 ## 1. 取得并核验安装包
 
@@ -12,9 +14,9 @@
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$release = 'https://github.com/jiangzengyuang-jisoo/skill-doctor/releases/download/v0.4.1'
-$name = 'Skill-Doctor-0.4.1-win-x64.zip'
-$work = Join-Path ([IO.Path]::GetTempPath()) ('SkillDoctor-' + [guid]::NewGuid().ToString('N'))
+$release = 'https://github.com/jiangzengyuang-jisoo/skill-orchestrator/releases/download/v0.4.1'
+$name = 'Skill-Orchestrator-0.4.1-win-x64.zip'
+$work = Join-Path ([IO.Path]::GetTempPath()) ('SkillOrchestrator-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 $zip = Join-Path $work $name
 foreach ($file in @($name, "$name.sha256")) {
@@ -25,28 +27,28 @@ $zip
 
 ## 2. 只读预检
 
-在新终端里先用上一步的绝对路径恢复 `$zip`。以下代码会核对本版本固定摘要和同名校验文件，并在新的临时目录解压。安装包尚未签名，摘要用于核对文件一致性。只使用可信来源。此步骤不写入 Codex 或 Skill Doctor 配置。
+在新终端里先用上一步的绝对路径恢复 `$zip`。以下代码会核对本版本固定摘要和同名校验文件，并在新的临时目录解压。安装包尚未签名，摘要用于核对文件一致性。只使用可信来源。此步骤不写入 Codex 或 Skill Orchestrator 配置。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or [Environment]::GetEnvironmentVariable('PROCESSOR_ARCHITECTURE') -ne 'AMD64' -or $env:PROCESSOR_ARCHITEW6432) {
   throw 'This package requires native Windows x64 PowerShell.'
 }
-$expected = 'fe8e13bcd8a656cc00134028df79b70f28ae1dfb44d584e469b77b44a478b09c'
-$slug = 'Skill-Doctor-0.4.1-win-x64'
+$expected = '3c1a98cd7db52a3119e238178f0c6d1aa790980a342284023538a01791328543'
+$slug = 'Skill-Orchestrator-0.4.1-win-x64'
 $check = (Get-Content -LiteralPath "$zip.sha256" -Raw).Trim()
 if ($check -ne "$expected  $slug.zip" -or (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
   throw 'Checksum mismatch. Stop installation.'
 }
-$stage = Join-Path ([IO.Path]::GetTempPath()) ('SkillDoctor-' + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path ([IO.Path]::GetTempPath()) ('SkillOrchestrator-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
 Expand-Archive -LiteralPath $zip -DestinationPath $stage
 $runtime = Join-Path $stage "$slug\runtime"
 $node = Join-Path $runtime 'node.exe'
-$doctor = Join-Path $runtime 'doctor.mjs'
+$cli = Join-Path $runtime 'doctor.mjs'
 $env:NODE_OPTIONS = $null
 $env:NODE_PATH = $null
-& $node $doctor setup plan
+& $node $cli setup plan
 if ($LASTEXITCODE -ne 0) { throw 'Preflight failed.' }
 ```
 
@@ -56,11 +58,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Preflight failed.' }
 
 > 这会为当前 Windows 账户备份并更新 Codex 配置和全局指令，注册两个本地 MCP 工具，影响其他项目。相关技能内容和路径可能进入模型上下文。旧版会原地升级，个人技能和调用记录保留。安装后需要重启 Codex 并新建对话。你想选哪种方式？
 >
-> - **独立托管**（managed）关闭自动注入的原生技能列表，由 Doctor 统一检索并按阶段读取。插件和系统技能依赖本机清单，部分技能可能无法托管。
-> - **原生兼容**（compatible）沿用安装前的技能列表设置，已有个人技能交给 Codex 加载，Doctor 补充检索和内置技能。
+> - **独立托管**（managed）关闭自动注入的原生技能列表，由 Skill Orchestrator 统一检索并按阶段读取。插件和系统技能依赖本机清单，部分技能可能无法托管。
+> - **原生兼容**（compatible）沿用安装前的技能列表设置，已有个人技能交给 Codex 加载，Skill Orchestrator 补充检索和内置技能。
 > - **取消**，不写入配置。
 
-若兼容选项的 `native_list` 为 `false`，明确提醒原设置已经关闭了原生列表。需要完全停用 Doctor 时应使用 `Restore-Native.cmd`。不要把“原生兼容”误解为卸载。
+若兼容选项的 `native_list` 为 `false`，明确提醒原设置已经关闭了原生列表。需要完全停用 Skill Orchestrator 时应使用 `Restore-Native.cmd`。不要把“原生兼容”误解为卸载。
 
 **等待用户选择。** 如果用户已经明确选定模式并同意相应变更，可沿用该选择。未选择、取消或所选项 `available` 为 `false` 时不要应用。计划标识用于检查设置变化，不能代替授权。不要代输 Y，也不要将对话原文拼接到命令中。
 
@@ -71,9 +73,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Preflight failed.' }
 ```powershell
 $mode = '<mode>'
 $planId = '<plan_id>'
-& $node $doctor setup apply $mode --confirm $planId
+& $node $cli setup apply $mode --confirm $planId
 if ($LASTEXITCODE -ne 0) { throw 'Apply failed. Check the reported state.' }
-& $node $doctor setup verify
+& $node $cli setup verify
 if ($LASTEXITCODE -ne 0) { throw 'Verification failed.' }
 ```
 

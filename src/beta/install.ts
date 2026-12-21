@@ -39,6 +39,7 @@ const managedProtocol = [
 ].join("\n");
 const stateSchema = z.object({
   version: z.enum(["0.1.0", "0.1.1", "0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.4.0", version]),
+  product: z.literal("skill-orchestrator").optional(),
   registration: z.string().optional(),
   managed: z.boolean().optional(),
   catalogChange: z.enum(["insert", "inline", "replace", "original"]).optional(),
@@ -86,6 +87,12 @@ function command(p: Paths, state?: State) {
 }
 function block(p: Paths, config: boolean, state: State) {
   const mcp = command(p, state);
+  // Existing installations must match their original instruction block byte for byte.
+  const original = !state.managed ? protocol
+    : ["0.3.0", "0.3.1", "0.4.0", version].includes(state.version) ? managedProtocol : legacyManagedProtocol;
+  const instructions = state.product
+    ? original.replace("## Skill Doctor", "## Skill Orchestrator").replace("via Doctor.", "via Skill Orchestrator.")
+    : original;
   return config
     ? [
         "# skill-doctor:begin v1",
@@ -97,11 +104,7 @@ function block(p: Paths, config: boolean, state: State) {
       ]
     : [
         "<!-- skill-doctor:begin v1 -->",
-        state.managed
-          ? ["0.3.0", "0.3.1", "0.4.0", version].includes(state.version)
-            ? managedProtocol
-            : legacyManagedProtocol
-          : protocol,
+        instructions,
         "<!-- skill-doctor:end -->",
       ];
 }
@@ -115,7 +118,7 @@ function edit(p: Paths, path: string, add: boolean, state: State, before = optio
   const markers = text.match(/skill-doctor:(begin|end)/gi)?.length ?? 0;
   const lines = block(p, config, state);
   const conflict = () =>
-    Error(basename(path) + " 的 Skill Doctor 配置有冲突或已被编辑，已停止以保留个人修改。");
+    Error(basename(path) + " 的 Skill Orchestrator 配置有冲突或已被编辑，已停止以保留个人修改。");
   if (markers !== (add ? 0 : 2)) throw conflict();
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   let after: string;
@@ -365,7 +368,7 @@ type Action = SetupMode | "install" | "enable" | "disable" | "uninstall";
 function checkLocation(p: Paths) {
   if (!dir(p.codex)) throw Error("未找到 Codex 配置目录。请先启动一次 Windows 版 Codex，或检查 CODEX_HOME。");
   if ([p.codex, p.user, dirname(p.home)].some((d) => key(d) === key(p.home)))
-    throw Error("请使用独立的 Skill Doctor 目录。");
+    throw Error("请使用独立的 Skill Orchestrator 目录。");
   if (!dir(dirname(p.home)) || (info(p.home) && !dir(p.home)))
     throw Error("请使用本机实际目录，避免目录联接、虚拟盘或重定向路径。");
 }
@@ -376,9 +379,9 @@ function prepare(p: Paths, action: Action, source: string) {
   const uninstall = action === "uninstall";
   const add = action !== "disable" && !uninstall;
   if (!prev && !add) return { unchanged: "未安装" } as const;
-  if (!prev && action === "enable") throw Error("请先运行 Install.cmd 安装 Skill Doctor。");
+  if (!prev && action === "enable") throw Error("请先运行 Install.cmd 安装 Skill Orchestrator。");
   const managed = action === "managed" || (action === "install" && !!prev?.enabled && !!prev.managed);
-  const upgrade = add && prev && prev.version !== version;
+  const upgrade = add && prev && (prev.version !== version || !prev.product);
   if (!prev && [p.app, p.history, p.panel].some((path) => info(path)))
     throw Error("已有同名文件，未覆盖。请检查 SKILL_DOCTOR_HOME。");
   if (add && info(join(p.home, "skills")) && !dir(join(p.home, "skills")))
@@ -408,6 +411,7 @@ function prepare(p: Paths, action: Action, source: string) {
   const s: State = add
     ? {
         version,
+        product: "skill-orchestrator",
         registration: randomUUID(),
         managed,
         enabled: true,
@@ -483,7 +487,7 @@ export function manage(
   checkLocation(p);
   if (!info(p.home)) {
     if (action === "uninstall" || action === "disable") return "未安装";
-    if (action === "enable") throw Error("请先运行 Install.cmd 安装 Skill Doctor。");
+    if (action === "enable") throw Error("请先运行 Install.cmd 安装 Skill Orchestrator。");
     if (confirmedPlan !== undefined && prepare(p, action, source).planId !== confirmedPlan)
       throw Error("预检已过期或所选模式不一致，请重新预检并确认。");
   }
@@ -504,7 +508,7 @@ export function manage(
       const backup = join(backups, String(Date.now()) + "-" + randomUUID().slice(0, 8));
       ensureDir(backup);
       for (const c of changes)
-        if (c.before !== null && (c.path !== p.state || prev?.version !== version))
+        if (c.before !== null && (c.path !== p.state || prev?.version !== version || !prev.product))
           writeFileSync(join(backup, basename(c.path)), c.before, { flag: "wx", mode: 0o600 });
       if (!prev) copyRuntime(source, p.app, s.files);
     }

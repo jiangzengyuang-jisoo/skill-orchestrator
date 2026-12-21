@@ -500,7 +500,7 @@ export function compactText(
 }
 
 export async function serve(p: Paths) {
-  const server = new McpServer({ name: "skill-doctor", version });
+  const server = new McpServer({ name: "skill-orchestrator", version });
   const active = registration(p);
   const api = runtime(p, true);
   const host = active?.managed ? hostInventory(p) : undefined;
@@ -524,7 +524,7 @@ export async function serve(p: Paths) {
         probe && registration(p)?.id === active?.id ? await probe.prepare(kind, input) : undefined;
       const state = registration(p);
       if (!active || !state || state.id !== active.id || state.managed !== active.managed)
-        output = failure("ACCESS_DENIED", "Skill Doctor 已停用或切换模式，请重新打开会话。");
+        output = failure("ACCESS_DENIED", "Skill Orchestrator 已停用或切换模式，请重新打开会话。");
       else if (invalid) output = invalid;
       else if (managed) output = managed(kind, input, typeof threadId === "string" ? threadId : undefined);
       else output = api[kind](input);

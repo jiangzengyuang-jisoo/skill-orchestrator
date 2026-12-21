@@ -7,7 +7,7 @@ function escape(s: string) {
   return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 const prompt =
-  "请用 Skill Doctor 搜索并读取 table-check，核对这组销售数据。产品 A 卖出 12 件，单价 50 元。产品 B 卖出 8 件，单价 80 元。报表合计 1,340 元。请列出复算过程和差额。";
+  "请帮我核对这份销售报表。产品 A 卖出 12 件，单价 50 元。产品 B 卖出 8 件，单价 80 元。报表合计 1,340 元。请列出复算过程和差额。";
 export function overview(state: string, inv: Inventory, history: Event[]) {
   const nonce = randomBytes(18).toString("base64");
   const native = inv.skills.filter((s) => s.loading === "native").length;
@@ -17,7 +17,7 @@ export function overview(state: string, inv: Inventory, history: Event[]) {
   const date = (d: Date) => d.toLocaleString("zh-CN", { hour12: false });
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Skill Doctor · 本机概览</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Skill Orchestrator · 本机概览</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#182f31;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
 header{background:white;border-bottom:1px solid #e0e6e2}.row,.brand,nav{display:flex;align-items:center;gap:12px}.row{justify-content:space-between;flex-wrap:wrap}
@@ -40,12 +40,12 @@ em{font:13px "Microsoft YaHei",sans-serif;background:#eef4f1;padding:5px 10px;bo
 .empty{padding:25px;text-align:center}footer{margin:30px 0 32px}li{margin:8px 0;overflow-wrap:anywhere}[hidden]{display:none!important}
 @media(max-width:670px){.wrap{padding:0 18px}.brand{font-size:18px;gap:7px}.brand small{display:none}h1{font-size:25px}.intro{padding:20px}.intro:after{opacity:.4}article{gap:8px;padding:16px;grid-template-columns:1fr auto}article p{grid-row:2;grid-column:1/-1}nav{gap:15px}nav button{font-size:14px}nav span{margin-left:2px}input{width:100%}}
 </style></head><body>
-<header><div class="wrap row"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#126253"/><path d="M8 18h6l4-10v20l4-10h6" stroke="#bcf5d4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Skill Doctor <small>v${version} 公开内测版</small></div>
+<header><div class="wrap row"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#126253"/><g fill="#bcf5d4"><circle cx="10" cy="10" r="3"/><circle cx="10" cy="18" r="3"/><circle cx="10" cy="26" r="3"/><circle cx="26" cy="18" r="4"/></g><path d="M10 10Q17 10 18 18Q17 26 10 26M10 18H25" stroke="#bcf5d4" stroke-width="2" fill="none"/></svg>Skill Orchestrator <small>v${version} 公开内测版</small></div>
 <span class="tag${active ? "" : " off"}">${managed ? "独立托管" : active ? "兼容模式" : conflict ? "配置需检查" : "原生模式"}</span></div></header>
 <div class="wrap"><main><div class="row"><h1>本机概览</h1><small>更新于 ${date(new Date())} · 重新运行 Open.cmd 刷新</small></div>
-<div class="mode">${managed ? "Doctor 统一检索，按阶段加载正文。脚本、模板和工具由 Codex 按权限使用。运行 Restore-Native.cmd 可恢复原生模式。" : active ? "当前沿用 Codex 原有技能列表设置。运行 Managed.cmd 切换到独立托管，或用 Restore-Native.cmd 恢复原生模式。" : conflict ? "请先核对配置，再切换模式。" : "Doctor 已停用。运行 Managed.cmd 启用独立托管，或用 Enable.cmd 启用兼容模式。"} 切换后请重启 Codex 并新建对话。</div>
-<div class="intro"><h2>${active ? "试一次销售数据核对" : conflict ? "请检查集成配置" : "已恢复原生配置"}</h2>
-<p>${active ? "完全退出并重启 Codex，打开新对话，粘贴下方示例。完成后再运行 Open.cmd 查看记录。" : conflict ? "请查看下方体检提示。概览不会修改 Codex 配置。" : "重启 Codex 并打开新对话即可使用原有配置。仍可在这里查看本机技能和过往记录。"}</p>
+<div class="mode">${managed ? "Skill Orchestrator 统一检索，按阶段加载正文。脚本、模板和工具由 Codex 按权限使用。运行 Restore-Native.cmd 可恢复原生模式。" : active ? "当前沿用 Codex 原有技能列表设置。运行 Managed.cmd 切换到独立托管，或用 Restore-Native.cmd 恢复原生模式。" : conflict ? "请先核对配置，再切换模式。" : "Skill Orchestrator 已停用。运行 Managed.cmd 启用独立托管，或用 Enable.cmd 启用兼容模式。"} 切换后请重启 Codex 并新建对话。</div>
+<div class="intro"><h2>${active ? "直接描述任务，不用记技能名" : conflict ? "请检查集成配置" : "已恢复原生配置"}</h2>
+<p>${active ? "在 Codex 新对话里试试下面的任务。完成后运行 Open.cmd，查看这次检索和读取了哪些技能。" : conflict ? "请查看下方体检提示。概览不会修改 Codex 配置。" : "重启 Codex 并打开新对话即可使用原有配置。仍可在这里查看本机技能和过往记录。"}</p>
 ${active ? '<p id="example">' + prompt + '</p><button id="copy">复制示例任务</button>' : ""}</div>
 <nav aria-label="查看内容"><button aria-pressed="true">技能库 <span>${inv.skills.length}</span></button>
 <button aria-pressed="false">调用记录 <span>${history.length}</span></button>

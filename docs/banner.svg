@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="188" viewBox="0 0 1040 188" role="img" aria-labelledby="title desc">
-  <title id="title">Skill Doctor for Codex</title>
-  <desc id="desc">从本地技能库中检索候选，在适用的阶段读取技能。</desc>
+  <title id="title">Skill Orchestrator for Codex</title>
+  <desc id="desc">不用记技能名，让 Codex 按任务选择技能，在交付前复核。</desc>
   <defs>
     <linearGradient id="bg" x2="100%" y2="35%">
       <stop stop-color="#102f32"/><stop offset="1" stop-color="#10564b"/>
@@ -12,9 +12,10 @@
   <rect width="1040" height="188" rx="22" fill="url(#bg)"/>
   <rect x="570" width="454" height="188" fill="url(#dots)"/>
   <rect x="42" y="52" width="84" height="84" rx="24" fill="#b8f4d2"/>
-  <path d="M58 94h15l10-26v52l10-26h17" stroke="#10564b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g fill="#10564b"><circle cx="65" cy="75" r="7"/><circle cx="65" cy="94" r="7"/><circle cx="65" cy="113" r="7"/><circle cx="103" cy="94" r="10"/></g>
+  <path d="M65 75Q82 75 84 94Q82 113 65 113M65 94H103" stroke="#10564b" stroke-width="5" fill="none"/>
   <g font-family="Segoe UI,Arial,sans-serif">
-    <text x="154" y="100" font-size="61" font-weight="700" letter-spacing="-2" fill="#fff">Skill Doctor</text>
+    <text x="154" y="100" font-size="48" font-weight="700" letter-spacing="-2" fill="#fff">Skill Orchestrator</text>
     <text x="159" y="132" font-size="17" font-weight="600" letter-spacing="4" fill="#b8f4d2">FOR CODEX</text>
   </g>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">

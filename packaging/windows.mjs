@@ -35,7 +35,7 @@ if (!existsSync(license))
     license,
   ]);
 if (sha(readFileSync(license)) !== licenseHash) throw Error("Unexpected Node license");
-const slug = "Skill-Doctor-" + version + "-win-x64";
+const slug = "Skill-Orchestrator-" + version + "-win-x64";
 const out = resolve("release");
 mkdirSync(out, { recursive: true });
 const stage = mkdtempSync(resolve("dist", "pack-"));

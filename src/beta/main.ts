@@ -54,7 +54,7 @@ async function panel(p: Paths, open: boolean) {
 }
 
 async function confirm(action: string, p: Paths) {
-  console.log("\nSkill Doctor  " + version + "   ·   Windows 公开内测版\n");
+  console.log("\nSkill Orchestrator  " + version + "   ·   Windows 公开内测版\n");
   console.log("Codex 目录     " + p.codex + "\n本机数据       " + p.home);
   if (action === "managed") {
     console.log("\n将安装或切换至独立托管，备份 Codex 配置和指令，关闭当前用户的自动技能列表。");
@@ -70,9 +70,9 @@ async function confirm(action: string, p: Paths) {
     console.log("在本机索引技能，记录最近 200 条推荐和读取结果。不会记录任务原文。");
     console.log("使用时，Codex 会将相关技能信息发给所选模型。请仅安装可信来源的包。");
   } else if (action === "disable") {
-    console.log("\n将恢复原生模式，撤掉 Doctor 配置和指令，恢复原有技能列表设置，保留程序与记录。");
+    console.log("\n将恢复原生模式，撤掉 Skill Orchestrator 配置和指令，恢复原有技能列表设置，保留程序与记录。");
   } else {
-    console.log("\n将卸载 Skill Doctor 并清除本机概览和调用记录，保留个人技能与配置备份。");
+    console.log("\n将卸载 Skill Orchestrator 并清除本机概览和调用记录，保留个人技能与配置备份。");
   }
   if (action === "install" || action === "managed" || action === "enable")
     console.log("无需现在退出 Codex。若已安装受支持的旧版，将原地升级并保留记录。重启后在新对话中生效。");
@@ -181,13 +181,13 @@ async function main() {
     );
     return;
   }
-  console.log("Skill Doctor " + version + "  |  setup plan · setup verify · audit · search <关键词> · status · history · overview");
+  console.log("Skill Orchestrator " + version + "  |  setup plan · setup verify · audit · search <关键词> · status · history · overview");
   if (cmd) process.exitCode = 1;
 }
 
 main().catch((e: unknown) => {
   const message = safeMessage(e);
   if (process.argv[2] === "setup") console.log(JSON.stringify({ ok: false, version, error: message }));
-  else console.error("Skill Doctor · " + message);
+  else console.error("Skill Orchestrator · " + message);
   process.exitCode = 1;
 });

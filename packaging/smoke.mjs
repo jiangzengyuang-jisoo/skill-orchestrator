@@ -19,7 +19,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { appServer } from "../dist/adapters/codex/rpc.js";
 import { version, sha } from "../dist/beta/files.js";
 
-const slug = "Skill-Doctor-" + version + "-win-x64";
+const slug = "Skill-Orchestrator-" + version + "-win-x64";
 const zip = resolve("release", slug + ".zip");
 const base = realpathSync.native("dist");
 const temp = mkdtempSync(join(base, "smoke-"));
@@ -322,6 +322,8 @@ async function upgradeCheck(from, folder) {
     assert.equal(plan.current_version, from);
     applySetup("managed", plan);
     assert.equal(parse(text(config)).skills.include_instructions, false);
+    assert.match(text(agents), /## Skill Orchestrator/);
+    assert.doesNotMatch(text(agents), /## Skill Doctor/);
     assert.equal(text(log), "previous events\n");
     assert.equal(text(custom), "existing user content");
     assert.notEqual(text(join(home, "installation.json")), prior);
@@ -380,7 +382,14 @@ async function exercise(call, managed = false) {
   ]) {
     assert.deepEqual((await call("search_skills", { query })).data.stages, []);
   }
-  assert.equal((await call("search_skills", { query: "table-check", cwd: cwd.toLowerCase() })).ok, true);
+  // The first-use example should work without naming a skill.
+  const sales = await call("search_skills", { query: "请帮我核对这份销售报表。产品 A 卖出 12 件，单价 50 元。产品 B 卖出 8 件，单价 80 元。报表合计 1,340 元。请列出复算过程和差额。", cwd: cwd.toLowerCase() });
+  assert.equal(sales.ok, true);
+  const review = sales.data.stages.find((s) => s.stage === "review");
+  assert.equal(review?.candidates[0]?.name, "table-check");
+  const check = review.candidates[0];
+  const guide = await call("load_skill", { id: check.id, revision: check.revision, stage: review.stage });
+  assert.ok(guide.ok && guide.data.content.includes("独立路径复算"));
   assert.equal((await call("search_skills", { query: "PPT", cwd: user })).error.code, "ACCESS_DENIED");
   const found = await call("search_skills", { query: "课堂汇报 PPT 大纲 验收 这句话不写入日志" });
   assert.equal(found.ok, true);
@@ -440,7 +449,7 @@ function promptCheck(native, doctor) {
   assert.equal(result.status, 0, "Unable to inspect the local CLI prompt");
   assert.equal(result.stdout.includes("<skills_instructions>"), native, "native catalog");
   assert.equal(result.stdout.includes("zebracampus"), native, "project skill visibility");
-  assert.equal(result.stdout.includes("## Skill Doctor"), doctor, "Doctor guidance");
+  assert.equal(result.stdout.includes("## Skill Orchestrator"), doctor, "Doctor guidance");
   console.log("Offline prompt: native catalog", native, "Doctor", doctor);
 }
 
@@ -544,8 +553,9 @@ try {
   assert.match(run("Install", true, incomplete, 1), /完整解压/);
   await assistantCheck();
   if (process.argv.includes("--legacy")) {
+    const archives = process.env.SKILL_DOCTOR_TEST_ARCHIVES || "release";
     const oldSlug = "Skill-Doctor-0.1.0-win-x64";
-    const oldZip = resolve("release", oldSlug + ".zip");
+    const oldZip = resolve(archives, oldSlug + ".zip");
     assert.equal(
       sha(readFileSync(oldZip)),
       "f3fcabee0ae826785823f7731c223dc98f804fcb86ef4b4d3fe0102be77e3e53",
@@ -564,7 +574,7 @@ try {
     writeFileSync(agents, rules);
     console.log("0.1.0 removal using new package only, mixed EOL and trimmed markers OK");
     const previous = "Skill-Doctor-0.1.1-win-x64";
-    const previousZip = resolve("release", previous + ".zip");
+    const previousZip = resolve(archives, previous + ".zip");
     assert.equal(
       sha(readFileSync(previousZip)),
       "2211b4b85075171aaf909cbdf5db2e4ceb8a943ad6075cddb1b923cdcbf1d35b",
@@ -579,7 +589,7 @@ try {
     assert.ok(!existsSync(join(home, "app")));
     console.log("0.1.1 removal using new package only OK");
     const managedSlug = "Skill-Doctor-0.2.0-win-x64";
-    const managedZip = resolve("release", managedSlug + ".zip");
+    const managedZip = resolve(archives, managedSlug + ".zip");
     assert.equal(
       sha(readFileSync(managedZip)),
       "8b6efa222852b1556dd26d5c9a1a392c432b8a23871c521ed1266138fa494f3e",
@@ -597,7 +607,7 @@ try {
     assert.ok(!existsSync(join(home, "app")));
     console.log("0.2.0 recovery without catalog comment, old launchers removed");
     const priorSlug = "Skill-Doctor-0.2.1-win-x64";
-    const priorZip = resolve("release", priorSlug + ".zip");
+    const priorZip = resolve(archives, priorSlug + ".zip");
     assert.equal(
       sha(readFileSync(priorZip)),
       "ec01c449a317e773e02d9c3120913edf520299f35374595592d499026d1cddca",
@@ -617,7 +627,7 @@ try {
     writeFileSync(config, original);
     console.log("0.2.1 manual true restored by new package, old launchers removed");
     const last = "Skill-Doctor-0.2.2-win-x64";
-    const lastZip = resolve("release", last + ".zip");
+    const lastZip = resolve(archives, last + ".zip");
     assert.equal(
       sha(readFileSync(lastZip)),
       "ba0bf12ec028684705cb2ab521201c89aabb145b25b4eb9495a9599a8ff58c66",
@@ -630,7 +640,7 @@ try {
     assert.ok(!existsSync(join(home, "app")));
     console.log("0.2.2 managed protocol removed and original config preserved");
     const unifiedSlug = "Skill-Doctor-0.3.0-win-x64";
-    const unifiedZip = resolve("release", unifiedSlug + ".zip");
+    const unifiedZip = resolve(archives, unifiedSlug + ".zip");
     assert.equal(
       sha(readFileSync(unifiedZip)),
       "0ad842b547fb9bf3074b317be11c17022ade376196c87cd8953023d08c9fb9de",
@@ -645,7 +655,7 @@ try {
     assert.ok(!existsSync(join(home, "app")));
     console.log("0.3.0 managed routing and launcher removal verified");
     const lastRelease = "Skill-Doctor-0.3.1-win-x64";
-    const published = resolve("release", lastRelease + ".zip");
+    const published = resolve(archives, lastRelease + ".zip");
     assert.equal(sha(readFileSync(published)), "6f995c529170ecb8a2367fb6c1273bef8de6929e199e21478893db92f258d000");
     execFileSync("tar.exe", ["-xf", published, "-C", user]);
     run("Managed", true, join(user, lastRelease));
@@ -654,7 +664,7 @@ try {
     assert.equal(text(agents), rules);
     assert.ok(!existsSync(join(home, "Uninstall.cmd")));
     const previousAssistant = "Skill-Doctor-0.4.0-win-x64";
-    const previousAssistantZip = resolve("release", previousAssistant + ".zip");
+    const previousAssistantZip = resolve(archives, previousAssistant + ".zip");
     assert.equal(sha(readFileSync(previousAssistantZip)), "f8ef5b9489bb3229b127e93d7761c50cc44f553576dc66f7b708d6c1e4484f33");
     execFileSync("tar.exe", ["-xf", previousAssistantZip, "-C", user]);
     legacyPathCheck(join(user, previousAssistant));
@@ -682,7 +692,7 @@ try {
   const mcp = parse(installed).mcp_servers.skill_doctor;
   assert.equal(mcp.command, join(home, "app", "node.exe"));
   assert.deepEqual({ ...mcp.env }, { NODE_OPTIONS: "", NODE_PATH: "" });
-  assert.match(text(agents), /## Skill Doctor/);
+  assert.match(text(agents), /## Skill Orchestrator/);
   run("Install");
   assert.equal(text(config), installed);
   const client = new Client({ name: "student", version });
