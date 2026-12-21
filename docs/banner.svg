@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="188" viewBox="0 0 1040 188" role="img" aria-labelledby="title desc">
+  <title id="title">Skill Doctor for Codex</title>
+  <desc id="desc">从本地技能库中检索候选，在适用的阶段读取技能。</desc>
+  <defs>
+    <linearGradient id="bg" x2="100%" y2="35%">
+      <stop stop-color="#102f32"/><stop offset="1" stop-color="#10564b"/>
+    </linearGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1" fill="#63bb9c" opacity=".26"/>
+    </pattern>
+  </defs>
+  <rect width="1040" height="188" rx="22" fill="url(#bg)"/>
+  <rect x="570" width="454" height="188" fill="url(#dots)"/>
+  <rect x="42" y="52" width="84" height="84" rx="24" fill="#b8f4d2"/>
+  <path d="M58 94h15l10-26v52l10-26h17" stroke="#10564b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="154" y="100" font-size="61" font-weight="700" letter-spacing="-2" fill="#fff">Skill Doctor</text>
+    <text x="159" y="132" font-size="17" font-weight="600" letter-spacing="4" fill="#b8f4d2">FOR CODEX</text>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M673 46c56 0 31 48 88 48m-88 48c56 0 31-48 88-48" stroke="#75b6a7" stroke-width="2" stroke-dasharray="4 6"/>
+    <path d="M673 94h242" stroke="#b8f4d2" stroke-width="3"/>
+    <g fill="#193f40" stroke="#75b6a7" stroke-width="2">
+      <rect x="596" y="30" width="78" height="32" rx="8"/>
+      <rect x="596" y="126" width="78" height="32" rx="8"/>
+      <path d="M610 46h2m11 0h35m-48 96h2m11 0h35" stroke-width="4"/>
+    </g>
+    <rect x="596" y="78" width="78" height="32" rx="8" fill="#b8f4d2"/>
+    <path d="M610 94h2m11 0h35" stroke="#10564b" stroke-width="4"/>
+    <circle cx="789" cy="94" r="33" fill="#103c3a" stroke="#b8f4d2" stroke-width="2"/>
+    <circle cx="786" cy="91" r="11" stroke="#b8f4d2" stroke-width="4"/>
+    <path d="M794 99l10 10" stroke="#b8f4d2" stroke-width="4"/>
+    <rect x="906" y="52" width="80" height="84" rx="14" fill="#b8f4d2"/>
+    <path d="M925 74h22m-22 12h42m-42 12h42m-42 12h30" stroke="#18584c" stroke-width="5"/>
+  </g>
+</svg>

@@ -15,7 +15,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parse } from "smol-toml";
 
-export const version = "0.3.1";
+export const version = "0.4.0";
 export const sha = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 export const starter = import.meta.filename.endsWith(".mjs")
   ? join(import.meta.dirname, "starter")
@@ -104,7 +104,7 @@ export function read(path: string, max = 2 ** 20) {
 }
 
 export const optional = (path: string) =>
-  info(path) ? read(path, path.endsWith("overview.html") ? 8 * 2 ** 20 : 2 ** 20) : null;
+  info(path) ? read(path, /(?:overview\.html|doctor\.mjs)$/.test(path) ? 8 * 2 ** 20 : 2 ** 20) : null;
 export function toml(text: string | null) {
   try {
     return parse((text ?? "").replace(/^\uFEFF/u, ""));
@@ -115,7 +115,10 @@ export function toml(text: string | null) {
 
 // Compare just before replacing so a concurrent settings edit isn't silently discarded.
 export function replace(path: string, before: string | null, after: string | null) {
-  if (before === after) return;
+  if (before === after) {
+    if (optional(path) !== before) throw Error("文件在操作期间被修改，已停止。");
+    return;
+  }
   const tmp = join(dirname(path), ".doctor-" + randomUUID());
   if (after !== null) writeFileSync(tmp, after, { flag: "wx", mode: 0o600 });
   try {

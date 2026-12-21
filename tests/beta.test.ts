@@ -18,7 +18,7 @@ import { AbsolutePath } from "../src/schemas/common.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CatalogChanged, catalogReader, scan } from "../src/beta/catalog.js";
 import { key, paths, toml, type Paths } from "../src/beta/files.js";
-import { commitChanges, manage, registration, status } from "../src/beta/install.js";
+import { commitChanges, manage, registration, setupPlan, status, verifySetup } from "../src/beta/install.js";
 import { overview } from "../src/beta/panel.js";
 import { catalogFailure, history, managedSessions, runtime } from "../src/beta/runtime.js";
 
@@ -53,7 +53,107 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
-describe("student setup", () => {
+describe("assistant installation", () => {
+  function choose(mode: "managed" | "compatible") {
+    const option = setupPlan(p, source).choices.find((c) => c.mode === mode);
+    expect(option?.available).toBe(true);
+    expect(option?.plan_id).toMatch(/^[a-f0-9]{64}$/);
+    return option!.plan_id!;
+  }
+  it("previews both choices without creating files or leaking local inputs", () => {
+    file(p.config, 'api_key = "private_value"');
+    const override = join(p.codex, "AGENTS.override.md");
+    file(override, "PRIVATE_INSTRUCTIONS");
+    const plan = setupPlan(p, source);
+    expect(plan).toMatchObject({
+      current_mode: "absent", current_version: null, instructions: "AGENTS.override.md",
+      choices: [
+        { mode: "managed", native_list: false, change: true },
+        { mode: "compatible", native_list: true, change: true },
+      ],
+    });
+    expect(JSON.stringify(plan)).not.toMatch(/private_value|PRIVATE_INSTRUCTIONS|sd-unit-/);
+    expect(existsSync(p.home)).toBe(false);
+    expect(read(override)).toBe("PRIVATE_INSTRUCTIONS");
+    expect(existsSync(agent)).toBe(false);
+  });
+  it("refuses a different mode, changed global inputs or a different extracted package", () => {
+    const first = choose("managed");
+    expect(() => manage(p, "compatible", source, first)).toThrow(/预检/);
+    file(p.config, "# edited");
+    expect(() => manage(p, "managed", source, first)).toThrow(/预检/);
+    const second = choose("compatible");
+    file(agent, "new rule");
+    expect(() => manage(p, "compatible", source, second)).toThrow(/预检/);
+    const third = choose("managed");
+    file(join(source, "doctor.mjs"), "changed");
+    expect(() => manage(p, "managed", source, third)).toThrow(/预检/);
+    expect(read(p.config)).toBe("# edited");
+    expect(read(agent)).toBe("new rule");
+    expect(existsSync(p.home)).toBe(false);
+  });
+  it("prevents stale confirmations and preserves registration on a repeated request", () => {
+    const first = choose("managed");
+    manage(p, "managed", source, first);
+    const active = registration(p);
+    expect(verifySetup(p, source)).toMatchObject({ mode: "managed", session: "not_checked" });
+    expect(() => manage(p, "managed", source, first)).toThrow(/预检/);
+    expect(setupPlan(p, source).choices[0]?.change).toBe(false);
+    manage(p, "managed", source, choose("managed"));
+    expect(registration(p)).toEqual(active);
+    manage(p, "compatible", source, choose("compatible"));
+    expect(registration(p)?.id).not.toEqual(active?.id);
+    expect(verifySetup(p, source).mode).toBe("compatible");
+    expect(toml(read(p.config)).skills).toBeUndefined();
+    manage(p, "disable", source);
+    expect(() => verifySetup(p, source)).toThrow();
+  });
+  it("reports a previously hidden native list and never force-enables it", () => {
+    const config = "skills.include_instructions = false";
+    file(p.config, config);
+    manage(p, "managed", source, choose("managed"));
+    expect(setupPlan(p, source).choices[1]?.native_list).toBe(false);
+    manage(p, "compatible", source, choose("compatible"));
+    manage(p, "disable", source);
+    expect(read(p.config)).toBe(config);
+  });
+  it("does not offer a blocked mode or proceed under a concurrent lock", () => {
+    file(p.config, "# skill-doctor:catalog");
+    expect(setupPlan(p, source).choices.map((c) => c.available)).toEqual([false, true]);
+    const id = choose("compatible");
+    const lock = join(p.home, "install.lock");
+    file(lock, "other");
+    expect(() => setupPlan(p, source)).toThrow(/安装操作/);
+    expect(() => manage(p, "compatible", source, id)).toThrow(/安装操作/);
+    expect(read(lock)).toBe("other");
+    expect(read(p.config)).toBe("# skill-doctor:catalog");
+  });
+  it("upgrades in place, retains data and refuses modified files", () => {
+    manage(p, "managed", source);
+    const record = JSON.parse(read(p.state));
+    file(p.state, JSON.stringify({ ...record, version: "0.3.1" }));
+    file(p.history, "local events");
+    file(join(source, "doctor.mjs"), "new bundle");
+    const node = join(source, "node.exe");
+    file(node, "new binary");
+    expect(setupPlan(p, source).choices.every((c) => !c.available)).toBe(true);
+    file(node, "fixture");
+    const script = join(p.home, "Open.cmd");
+    const saved = read(script);
+    file(script, "mine");
+    expect(() => manage(p, "managed", source)).toThrow(/管理脚本/);
+    expect(read(script)).toBe("mine");
+    file(script, saved);
+    manage(p, "compatible", source, choose("compatible"));
+    expect(read(p.history)).toBe("local events");
+    expect(read(join(p.app, "doctor.mjs"))).toBe("new bundle");
+    expect(verifySetup(p, source).mode).toBe("compatible");
+    file(join(p.app, "doctor.mjs"), "changed");
+    expect(() => verifySetup(p, source)).toThrow(/运行目录/);
+  });
+});
+
+describe("manual setup", () => {
   it("backs up the effective override and config, leaves personal edits outside the block alone", () => {
     const cfg = "\uFEFF# intro\r\n[mcp_servers.other]\r\ncommand = 'my-server'\r\n";
     const rules = "我的规则\r\n有空行\r\n\r\n";

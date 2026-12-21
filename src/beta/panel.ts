@@ -7,7 +7,7 @@ function escape(s: string) {
   return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 const prompt =
-  "请用 Skill Doctor 检索课堂汇报技能，按阶段读取适用技能。为“如何减少校园食物浪费”写一份 5 分钟、4 页的 PPT 大纲，最后复核每页时长和需要补充的证据。";
+  "请用 Skill Doctor 搜索并读取 table-check，核对这组销售数据。产品 A 卖出 12 件，单价 50 元。产品 B 卖出 8 件，单价 80 元。报表合计 1,340 元。请列出复算过程和差额。";
 export function overview(state: string, inv: Inventory, history: Event[]) {
   const nonce = randomBytes(18).toString("base64");
   const native = inv.skills.filter((s) => s.loading === "native").length;
@@ -40,11 +40,11 @@ em{font:13px "Microsoft YaHei",sans-serif;background:#eef4f1;padding:5px 10px;bo
 .empty{padding:25px;text-align:center}footer{margin:30px 0 32px}li{margin:8px 0;overflow-wrap:anywhere}[hidden]{display:none!important}
 @media(max-width:670px){.wrap{padding:0 18px}.brand{font-size:18px;gap:7px}.brand small{display:none}h1{font-size:25px}.intro{padding:20px}.intro:after{opacity:.4}article{gap:8px;padding:16px;grid-template-columns:1fr auto}article p{grid-row:2;grid-column:1/-1}nav{gap:15px}nav button{font-size:14px}nav span{margin-left:2px}input{width:100%}}
 </style></head><body>
-<header><div class="wrap row"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#126253"/><path d="M8 18h6l4-10v20l4-10h6" stroke="#bcf5d4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Skill Doctor <small>v${version} 内测版</small></div>
+<header><div class="wrap row"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#126253"/><path d="M8 18h6l4-10v20l4-10h6" stroke="#bcf5d4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Skill Doctor <small>v${version} 公开内测版</small></div>
 <span class="tag${active ? "" : " off"}">${managed ? "独立托管" : active ? "兼容模式" : conflict ? "配置需检查" : "原生模式"}</span></div></header>
 <div class="wrap"><main><div class="row"><h1>本机概览</h1><small>更新于 ${date(new Date())} · 重新运行 Open.cmd 刷新</small></div>
-<div class="mode">${managed ? "Doctor 统一检索，按阶段加载正文。脚本、模板和工具由 Codex 按权限使用。运行 Restore-Native.cmd 可恢复原生模式。" : active ? "当前保留 Codex 技能列表。运行 Managed.cmd 切换到独立托管，或用 Restore-Native.cmd 恢复原生模式。" : conflict ? "请先核对配置，再切换模式。" : "Doctor 已停用。运行 Managed.cmd 启用独立托管，或用 Enable.cmd 启用兼容模式。"} 切换前请退出 Codex。</div>
-<div class="intro"><h2>${active ? "试一次 5 分钟课堂汇报" : conflict ? "请检查集成配置" : "已恢复原生配置"}</h2>
+<div class="mode">${managed ? "Doctor 统一检索，按阶段加载正文。脚本、模板和工具由 Codex 按权限使用。运行 Restore-Native.cmd 可恢复原生模式。" : active ? "当前沿用 Codex 原有技能列表设置。运行 Managed.cmd 切换到独立托管，或用 Restore-Native.cmd 恢复原生模式。" : conflict ? "请先核对配置，再切换模式。" : "Doctor 已停用。运行 Managed.cmd 启用独立托管，或用 Enable.cmd 启用兼容模式。"} 切换后请重启 Codex 并新建对话。</div>
+<div class="intro"><h2>${active ? "试一次销售数据核对" : conflict ? "请检查集成配置" : "已恢复原生配置"}</h2>
 <p>${active ? "完全退出并重启 Codex，打开新对话，粘贴下方示例。完成后再运行 Open.cmd 查看记录。" : conflict ? "请查看下方体检提示。概览不会修改 Codex 配置。" : "重启 Codex 并打开新对话即可使用原有配置。仍可在这里查看本机技能和过往记录。"}</p>
 ${active ? '<p id="example">' + prompt + '</p><button id="copy">复制示例任务</button>' : ""}</div>
 <nav aria-label="查看内容"><button aria-pressed="true">技能库 <span>${inv.skills.length}</span></button>

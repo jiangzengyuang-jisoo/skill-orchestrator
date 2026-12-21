@@ -4,7 +4,7 @@ import { createInterface } from "node:readline/promises";
 import { hostInventory } from "./host.js";
 import { scan } from "./catalog.js";
 import { dir, info, optional, paths, replace, version, type Paths } from "./files.js";
-import { manage, registration, status } from "./install.js";
+import { manage, registration, safeMessage, setupPlan, status, verifySetup } from "./install.js";
 import { overview } from "./panel.js";
 import { history, runtime, serve } from "./runtime.js";
 
@@ -54,7 +54,7 @@ async function panel(p: Paths, open: boolean) {
 }
 
 async function confirm(action: string, p: Paths) {
-  console.log("\nSkill Doctor  " + version + "   ·   Windows 内测版\n");
+  console.log("\nSkill Doctor  " + version + "   ·   Windows 公开内测版\n");
   console.log("Codex 目录     " + p.codex + "\n本机数据       " + p.home);
   if (action === "managed") {
     console.log("\n将安装或切换至独立托管，备份 Codex 配置和指令，关闭当前用户的自动技能列表。");
@@ -64,7 +64,7 @@ async function confirm(action: string, p: Paths) {
     console.log(
       "保留原文件和最近 200 条推荐与读取记录。脚本和工具由 Codex 按权限使用。清单不可用时跳过插件和系统技能。",
     );
-    console.log("退出 Codex 后运行 Restore-Native.cmd 可撤掉集成并恢复原设置。");
+    console.log("运行 Restore-Native.cmd 可撤掉集成并恢复原设置。");
   } else if (action === "install" || action === "enable") {
     console.log("\n将备份并追加 Codex MCP 配置和全局指令，保留原有技能。");
     console.log("在本机索引技能，记录最近 200 条推荐和读取结果。不会记录任务原文。");
@@ -74,14 +74,37 @@ async function confirm(action: string, p: Paths) {
   } else {
     console.log("\n将卸载 Skill Doctor 并清除本机概览和调用记录，保留个人技能与配置备份。");
   }
+  if (action === "install" || action === "managed" || action === "enable")
+    console.log("无需现在退出 Codex。若已安装受支持的旧版，将原地升级并保留记录。重启后在新对话中生效。");
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
     return /^y(es)?$/i.test(
-      (await rl.question("\n请先退出 Codex。继续请输入 Y 并回车，直接回车取消  ")).trim(),
+      (await rl.question((action === "uninstall" ? "\n请先退出 Codex。" : "\n") +
+        "继续请输入 Y 并回车，直接回车取消  ")).trim(),
     );
   } finally {
     rl.close();
   }
+}
+
+// No TTY, browser, inventory scan or model call on the assistant path.
+function setup(admin: Paths, args: string[]) {
+  if (!import.meta.filename.endsWith(".mjs") || process.platform !== "win32" || process.arch !== "x64")
+    throw Error("请从完整解压的 Windows x64 安装包运行。");
+  const [step, mode, confirmFlag, id] = args;
+  if (step === "plan" && args.length === 1) {
+    const plan = setupPlan(admin);
+    if (!plan.choices.some((choice) => choice.available)) process.exitCode = 1;
+    return { ok: !process.exitCode, ...plan };
+  }
+  if (step === "verify" && args.length === 1) return { ok: true, ...verifySetup(admin) };
+  if (step !== "apply" || args.length !== 4 || (mode !== "managed" && mode !== "compatible") ||
+      confirmFlag !== "--confirm" || !id || !/^[a-f0-9]{64}$/.test(id))
+    throw Error("请先运行 setup plan，在对话中选定模式后使用 setup apply <managed|compatible> --confirm <plan_id>。");
+  manage(admin, mode, import.meta.dirname, id);
+  const result = verifySetup(admin);
+  if (result.mode !== mode) throw Error("安装后模式发生变化，请重新核对。");
+  return { ok: true, ...result };
 }
 
 async function main() {
@@ -93,6 +116,7 @@ async function main() {
   }
   const local = paths();
   const admin = { ...local, cwd: local.user };
+  if (cmd === "setup") return console.log(JSON.stringify(setup(admin, args)));
   if (request === "confirm-uninstall") {
     if (await confirm("uninstall", admin)) process.exitCode = 10;
     else console.log("已取消，未修改设置。");
@@ -111,7 +135,7 @@ async function main() {
       console.log("已取消，未修改设置。");
       return;
     }
-    const result = manage(admin, cmd);
+    const result = manage(admin, cmd === "install" ? "compatible" : cmd);
     if (result === "未安装") return console.log("未安装，无需操作。");
     console.log(
       "\n" +
@@ -157,18 +181,13 @@ async function main() {
     );
     return;
   }
-  console.log("Skill Doctor " + version + "  |  audit · search <关键词> · status · history · overview");
+  console.log("Skill Doctor " + version + "  |  setup plan · setup verify · audit · search <关键词> · status · history · overview");
   if (cmd) process.exitCode = 1;
 }
 
 main().catch((e: unknown) => {
-  const message =
-    e instanceof Error &&
-    /^[\u4e00-\u9fffA-Za-z_.]+[ \u4e00-\u9fff]/u.test(e.message) &&
-    !("code" in e) &&
-    e.name === "Error"
-      ? e.message
-      : "操作未完成，请检查文件是否被占用、目录权限和安装包完整性。";
-  console.error("Skill Doctor · " + message);
+  const message = safeMessage(e);
+  if (process.argv[2] === "setup") console.log(JSON.stringify({ ok: false, version, error: message }));
+  else console.error("Skill Doctor · " + message);
   process.exitCode = 1;
 });

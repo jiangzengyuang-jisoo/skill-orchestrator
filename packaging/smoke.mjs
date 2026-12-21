@@ -168,6 +168,132 @@ function run(name, approve = true, location = unpacked, expected = 0) {
   );
   return result.stdout + result.stderr;
 }
+function setup(args, expected = 0) {
+  const folder = join(unpacked, "runtime");
+  const result = spawnSync(join(folder, "node.exe"), [join(folder, "doctor.mjs"), "setup", ...args], {
+    cwd, env: environment, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "pipe"],
+  });
+  assert.equal(result.status, expected, result.error?.message || result.stdout + result.stderr);
+  assert.equal(result.stderr, "");
+  const json = JSON.parse(result.stdout);
+  assert.equal(json.ok, expected === 0);
+  return json;
+}
+function applySetup(mode, plan = setup(["plan"])) {
+  const choice = plan.choices.find((item) => item.mode === mode);
+  assert.ok(choice.available, choice.reason);
+  const applied = setup(["apply", mode, "--confirm", choice.plan_id]);
+  assert.deepEqual(applied, setup(["verify"]));
+  assert.equal(applied.version, version);
+  assert.equal(applied.mode, mode);
+  assert.equal(applied.session, "not_checked");
+  assert.equal(applied.activation, "restart_and_new_chat");
+}
+async function assistantCheck() {
+  const host = useHost && appServer(cwd, environment);
+  let threadId;
+  try {
+    if (host) {
+      await host.request("initialize", {
+        clientInfo: { name: "doctor_install", version }, capabilities: { experimentalApi: true },
+      });
+      host.initialized();
+      const started = await host.request("thread/start", {
+        cwd, ephemeral: true, approvalPolicy: "never", sandbox: "read-only",
+        modelProvider: "localprobe", allowProviderModelFallback: false,
+      });
+      assert.equal(started.thread.modelProvider, "localprobe");
+      threadId = started.thread.id;
+      const mounts = await host.request("mcpServerStatus/list", { threadId, limit: 40 });
+      assert.ok(!mounts.data.some((entry) => entry.name === "skill_doctor"));
+    }
+    const first = setup(["plan"]);
+    assert.equal(first.current_mode, "absent");
+    assert.deepEqual(first.choices.map((option) => option.native_list), [false, true]);
+    assert.ok(!JSON.stringify(first).includes("localprobe"));
+    const id = first.choices[0].plan_id;
+    for (const args of [
+      ["apply"], ["apply", "managed"], ["apply", "compatible", "--confirm", id],
+      ["apply", "unknown", "--confirm", id], ["apply", "managed", "--confirm", id, "--open"],
+      ["verify"],
+    ]) setup(args, 1);
+    assert.ok(!existsSync(home));
+    writeFileSync(agents, rules + "edit");
+    setup(["apply", "managed", "--confirm", id], 1);
+    assert.equal(text(agents), rules + "edit");
+    assert.equal(text(config), original);
+    writeFileSync(agents, rules);
+    applySetup("managed", first);
+    assert.ok(!existsSync(join(home, "overview.html")));
+    assert.equal(parse(text(config)).skills.include_instructions, false);
+    if (host) {
+      const after = await host.request("mcpServerStatus/list", { threadId, limit: 40 });
+      assert.ok(Array.isArray(after.data));
+      console.log("Existing Codex thread responds after live setup, without a restart or model call");
+    }
+  } finally {
+    if (host) await host.close();
+  }
+  if (useHost) {
+    promptCheck(false, true);
+    await hostCheck(true);
+  }
+  const same = setup(["plan"]);
+  assert.equal(same.choices[0].change, false);
+  const state = text(join(home, "installation.json"));
+  applySetup("managed", same);
+  assert.equal(text(join(home, "installation.json")), state);
+  applySetup("compatible");
+  assert.equal(parse(text(config)).skills?.include_instructions, undefined);
+  run("Restore-Native", false);
+  assert.equal(text(config), original);
+  assert.equal(text(agents), rules);
+  applySetup("compatible");
+  run("Uninstall");
+  assert.equal(text(config), original);
+  assert.equal(text(agents), rules);
+  console.log("Assistant preflight, cancellation, stale plan, both modes, verification and restore OK");
+}
+
+async function upgradeCheck(from, folder) {
+  run(from.startsWith("0.1.") ? "Install" : "Managed", true, folder);
+  const old = parse(text(config)).mcp_servers.skill_doctor;
+  const log = join(home, "events.jsonl");
+  const custom = join(home, "skills", "custom.txt");
+  const prior = text(join(home, "installation.json"));
+  const running = from === "0.3.1" && new Client({ name: "previous", version: from });
+  try {
+    if (running) {
+      await running.connect(new StdioClientTransport({ ...old, cwd, env: { ...environment, ...old.env } }));
+      assert.equal((await running.listTools()).tools.length, 2);
+    }
+    writeFileSync(log, "previous events\n");
+    writeFileSync(custom, "existing user content");
+    const plan = setup(["plan"]);
+    assert.equal(plan.current_version, from);
+    applySetup("managed", plan);
+    assert.equal(parse(text(config)).skills.include_instructions, false);
+    assert.equal(text(log), "previous events\n");
+    assert.equal(text(custom), "existing user content");
+    assert.notEqual(text(join(home, "installation.json")), prior);
+    if (running) {
+      const result = await running.callTool({ name: "search_skills", arguments: { query: "table-check" } });
+      assert.ok(result.isError, "Old connection must not serve after upgrade");
+      console.log("Live 0.3.1 MCP process retained, old tools invalidated");
+    }
+  } finally {
+    if (running) await running.close();
+  }
+  run("Restore-Native", false, home);
+  assert.equal(text(config), original);
+  assert.equal(text(agents), rules);
+  run("Uninstall", true, home);
+  assert.ok(!existsSync(join(home, "app")));
+  assert.ok(!existsSync(join(home, "Uninstall.cmd")));
+  assert.equal(text(custom), "existing user content");
+  console.log(from, "in-place upgrade, logs, personal files and restore OK");
+}
+
 async function cancelInstalledUninstall() {
   const child = spawn(process.env.ComSpec, ["/d", "/c", "Uninstall.cmd"], {
     cwd: home,
@@ -366,6 +492,7 @@ try {
   mkdirSync(incomplete);
   writeFileSync(join(incomplete, "Install.cmd"), text(join(unpacked, "Install.cmd")));
   assert.match(run("Install", true, incomplete, 1), /完整解压/);
+  await assistantCheck();
   if (process.argv.includes("--legacy")) {
     const oldSlug = "Skill-Doctor-0.1.0-win-x64";
     const oldZip = resolve("release", oldSlug + ".zip");
@@ -379,7 +506,6 @@ try {
     renameSync(join(user, oldSlug), join(temp, "old-unpacked"));
     writeFileSync(agents, text(agents).trim() + "\r\n新内容\r\n");
     writeFileSync(config, text(config) + "[history]\npersistence = 'none'\n");
-    assert.match(run("Install", true, unpacked, 1), /检测到旧版/);
     run("Uninstall");
     assert.equal(text(agents), "新内容\r\n");
     assert.equal(text(config), original + "\r\n[history]\npersistence = 'none'\n");
@@ -396,7 +522,6 @@ try {
     execFileSync("tar.exe", ["-xf", previousZip, "-C", user]);
     run("Install", true, join(user, previous));
     renameSync(join(user, previous), join(temp, "previous-unpacked"));
-    assert.match(run("Install", true, unpacked, 1), /检测到旧版/);
     run("Uninstall");
     assert.equal(text(config), original);
     assert.equal(text(agents), rules);
@@ -449,7 +574,6 @@ try {
     );
     execFileSync("tar.exe", ["-xf", lastZip, "-C", user]);
     run("Managed", true, join(user, last));
-    assert.match(run("Managed", true, unpacked, 1), /检测到旧版/);
     run("Uninstall");
     assert.equal(text(agents), rules);
     assert.equal(text(config), original);
@@ -463,7 +587,6 @@ try {
     );
     execFileSync("tar.exe", ["-xf", unifiedZip, "-C", user]);
     run("Managed", true, join(user, unifiedSlug));
-    assert.match(run("Managed", true, unpacked, 1), /检测到旧版/);
     run("Restore-Native", false);
     assert.equal(text(agents), rules);
     assert.equal(text(config), original);
@@ -471,6 +594,24 @@ try {
     assert.ok(!existsSync(join(home, "Uninstall.cmd")));
     assert.ok(!existsSync(join(home, "app")));
     console.log("0.3.0 managed routing and launcher removal verified");
+    const lastRelease = "Skill-Doctor-0.3.1-win-x64";
+    const published = resolve("release", lastRelease + ".zip");
+    assert.equal(sha(readFileSync(published)), "6f995c529170ecb8a2367fb6c1273bef8de6929e199e21478893db92f258d000");
+    execFileSync("tar.exe", ["-xf", published, "-C", user]);
+    run("Managed", true, join(user, lastRelease));
+    run("Uninstall");
+    assert.equal(text(config), original);
+    assert.equal(text(agents), rules);
+    assert.ok(!existsSync(join(home, "Uninstall.cmd")));
+    for (const [from, folder] of [
+      ["0.1.0", join(temp, "old-unpacked")],
+      ["0.1.1", join(temp, "previous-unpacked")],
+      ["0.2.0", join(temp, "managed-old")],
+      ["0.2.1", join(user, priorSlug)],
+      ["0.2.2", join(user, last)],
+      ["0.3.0", join(user, unifiedSlug)],
+      ["0.3.1", join(user, lastRelease)],
+    ]) await upgradeCheck(from, folder);
   }
   run("Managed");
   assert.equal(parse(text(config)).skills.include_instructions, false);
