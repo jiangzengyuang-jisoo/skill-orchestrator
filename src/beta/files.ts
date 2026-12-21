@@ -15,11 +15,26 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parse } from "smol-toml";
 
-export const version = "0.4.0";
+export const version = "0.4.1";
 export const sha = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 export const starter = import.meta.filename.endsWith(".mjs")
   ? join(import.meta.dirname, "starter")
   : resolve(import.meta.dirname, "../../starter");
+
+// Windows isAbsolute also accepts "\dir", which depends on the current drive.
+// Validate the input before resolving it, including extended drive and UNC forms.
+function absoluteDirectory(input: string) {
+  if (!isAbsolute(input) || /[\x00-\x1f]/u.test(input))
+    throw Error("请使用绝对路径指定用户目录和配置目录。");
+  if (process.platform === "win32") {
+    const path = input.replaceAll("/", "\\");
+    const drive = /^(?:\\\\\?\\)?[a-z]:\\/i;
+    const unc = /^\\\\(?:\?\\UNC\\)?(?![.?]+\\)[^\\?:]+\\(?!\.+(?:\\|$))[^\\?:]+(?:\\|$)/i;
+    if (!drive.test(path) && !unc.test(path))
+      throw Error("请为用户目录、CODEX_HOME 和 SKILL_DOCTOR_HOME 使用含盘符或完整 UNC 共享名的绝对路径。");
+  }
+  return resolve(input);
+}
 
 export function paths(
   user = homedir(),
@@ -28,19 +43,19 @@ export function paths(
   cwd = process.cwd(),
   builtins = starter,
 ) {
-  if (![user, codex, home, cwd].every((p) => isAbsolute(p) && !/[\x00-\x1f]/u.test(p)))
-    throw Error("请使用绝对路径指定用户目录和配置目录。");
+  const codexRoot = absoluteDirectory(codex);
+  const homeRoot = absoluteDirectory(home);
   return {
-    user: resolve(user),
-    codex: resolve(codex),
-    home: resolve(home),
-    cwd: resolve(cwd),
+    user: absoluteDirectory(user),
+    codex: codexRoot,
+    home: homeRoot,
+    cwd: absoluteDirectory(cwd),
     builtins,
-    config: join(codex, "config.toml"),
-    app: join(home, "app"),
-    state: join(home, "installation.json"),
-    history: join(home, "events.jsonl"),
-    panel: join(home, "overview.html"),
+    config: join(codexRoot, "config.toml"),
+    app: join(homeRoot, "app"),
+    state: join(homeRoot, "installation.json"),
+    history: join(homeRoot, "events.jsonl"),
+    panel: join(homeRoot, "overview.html"),
   };
 }
 export type Paths = ReturnType<typeof paths>;

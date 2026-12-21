@@ -4,17 +4,17 @@
 
 **让 Codex 按任务找技能，到需要时再读。** 已经装了很多 Skills？你可以直接说“整理这份销售明细，交付前再核对合计”，让 Codex 先找合适的方法，等报表做好再读取核对步骤。
 
-**v0.4.0 公开内测** · Windows x64 本机版 Codex · 无需管理员权限 · 无需另装 Node.js
+**v0.4.1 公开内测** · Windows x64 本机版 Codex · 无需管理员权限 · 无需另装 Node.js
 
-[下载 Windows 版](https://github.com/jiangzengyuang-jisoo/skill-doctor/releases/download/v0.4.0/Skill-Doctor-0.4.0-win-x64.zip) · [SHA-256 校验文件](https://github.com/jiangzengyuang-jisoo/skill-doctor/releases/download/v0.4.0/Skill-Doctor-0.4.0-win-x64.zip.sha256) · [安装与排错](./packaging/START-HERE.txt) · [工作原理](./docs/guide.md)
+[下载 Windows 版](https://github.com/jiangzengyuang-jisoo/skill-doctor/releases/download/v0.4.1/Skill-Doctor-0.4.1-win-x64.zip) · [SHA-256 校验文件](https://github.com/jiangzengyuang-jisoo/skill-doctor/releases/download/v0.4.1/Skill-Doctor-0.4.1-win-x64.zip.sha256) · [安装与排错](./packaging/START-HERE.txt) · [工作原理](./docs/guide.md)
 
 ## 让 AI 助手安装
 
 先在 Windows 上启动并登录一次 Codex。复制下面这段话，发给 Codex 本身或能操作这台电脑的 AI 助手。
 
 ```text
-帮我安装 Skill Doctor v0.4.0，按以下指南下载、校验并预检。
-https://github.com/jiangzengyuang-jisoo/skill-doctor/blob/v0.4.0/INSTALL.md
+帮我安装 Skill Doctor v0.4.1，按以下指南下载、校验并预检。
+https://github.com/jiangzengyuang-jisoo/skill-doctor/blob/v0.4.1/INSTALL.md
 请在对话里解释两种模式的影响，等我选好再安装并验证。不要关闭 Codex。
 ```
 
@@ -29,7 +29,9 @@ https://github.com/jiangzengyuang-jisoo/skill-doctor/blob/v0.4.0/INSTALL.md
 
 两种模式都会备份并更新当前用户的 Codex 配置和全局指令，影响其他项目。已有技能留在原处。独立托管依赖本机 Codex 清单来识别插件和系统技能，清单不可用时会跳过这些技能。经常使用仅限手动调用或云端提供的技能，可以先选原生兼容。
 
-**手动安装或升级**　下载并核对上方 ZIP，完整解压，双击表中对应的入口，核对提示后输入 Y。0.1.0 至 0.3.1 的原版安装可以直接升级，保留个人技能和调用记录。安装包尚未做发行者签名，请只使用可信来源的副本。
+**手动安装或升级**　下载并核对上方 ZIP，完整解压，双击表中对应的入口，核对提示后输入 Y。0.1.0 至 0.4.0 的原版安装可以直接升级，保留个人技能和调用记录。安装包尚未做发行者签名，请只使用可信来源的副本。
+
+**v0.4.1 修复了 Windows 自定义路径导致的卸载和回滚残留。** 如果旧版安装时使用了缺少盘符的路径，请先补全为原安装位置的完整路径，再运行新版。详见[排错说明](./packaging/START-HERE.txt)。
 
 ## 验证安装
 

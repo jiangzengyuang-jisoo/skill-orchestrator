@@ -1,4 +1,4 @@
-# Skill Doctor v0.4.0 · AI 助手安装指南
+# Skill Doctor v0.4.1 · AI 助手安装指南
 
 适用于有本机终端权限的助手。目标是给当前用户的 **Windows x64 本机版 Codex** 安装或升级 Skill Doctor。用户可以继续正在进行的对话。无需管理员权限，不关闭进程，不重启应用，不改变执行策略。
 
@@ -6,12 +6,14 @@
 
 先确认用户要求安装，且已在这台电脑上启动过 Codex。使用目标用户自己的 Windows PowerShell 环境，沿用 `CODEX_HOME`、`SKILL_DOCTOR_HOME`。如果运行在 WSL、远端或隔离的临时用户目录，请停止并说明限制。不要另建 Codex 配置、读取登录凭据或上传配置内容。
 
+如设置了自定义目录，请检查路径是否包含盘符或完整的 UNC 共享名。旧安装若使用了缺盘符的路径，请让用户核实安装时的完整目录，勿根据当前工作目录猜测盘符。
+
 以下代码在临时目录下载 ZIP 和校验文件。已有这两个文件时可跳过下载，令 `$zip` 指向原版 ZIP 的绝对路径，校验文件应在旁边。下载失败时停止，不回退到其他版本或随机镜像。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$release = 'https://github.com/jiangzengyuang-jisoo/skill-doctor/releases/download/v0.4.0'
-$name = 'Skill-Doctor-0.4.0-win-x64.zip'
+$release = 'https://github.com/jiangzengyuang-jisoo/skill-doctor/releases/download/v0.4.1'
+$name = 'Skill-Doctor-0.4.1-win-x64.zip'
 $work = Join-Path ([IO.Path]::GetTempPath()) ('SkillDoctor-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 $zip = Join-Path $work $name
@@ -30,8 +32,8 @@ $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or [Environment]::GetEnvironmentVariable('PROCESSOR_ARCHITECTURE') -ne 'AMD64' -or $env:PROCESSOR_ARCHITEW6432) {
   throw 'This package requires native Windows x64 PowerShell.'
 }
-$expected = 'f8ef5b9489bb3229b127e93d7761c50cc44f553576dc66f7b708d6c1e4484f33'
-$slug = 'Skill-Doctor-0.4.0-win-x64'
+$expected = 'fe8e13bcd8a656cc00134028df79b70f28ae1dfb44d584e469b77b44a478b09c'
+$slug = 'Skill-Doctor-0.4.1-win-x64'
 $check = (Get-Content -LiteralPath "$zip.sha256" -Raw).Trim()
 if ($check -ne "$expected  $slug.zip" -or (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
   throw 'Checksum mismatch. Stop installation.'
@@ -75,6 +77,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Apply failed. Check the reported state.' }
 if ($LASTEXITCODE -ne 0) { throw 'Verification failed.' }
 ```
 
-两次均要返回 `ok: true`、`configured: true`、`version: "0.4.0"` 和所选 `mode`。每条命令只输出一行 JSON，不弹窗。已有相同配置时 `change: false`，重复应用不会更换注册。任一检查失败就报告错误，保留用户改动，不手改配置、不删除锁或卸载旧版。
+两次均要返回 `ok: true`、`configured: true`、`version: "0.4.1"` 和所选 `mode`。每条命令只输出一行 JSON，不弹窗。已有相同配置时 `change: false`，重复应用不会更换注册。任一检查失败就报告错误，保留用户改动，不手改配置、不删除锁或卸载旧版。
 
 向用户说明**已写入并验证本地配置，当前对话尚未验证加载**。等手头任务结束，再重启 Codex 并开新对话，用 [README 的核对示例](./README.md#验证安装) 验证工具调用。需要恢复时，在默认的 `%USERPROFILE%\.skill-doctor` 或自定义安装目录双击 `Restore-Native.cmd`，重启后生效。无需保留本次新建的临时下载和解压目录，勿清理用户提供的文件。

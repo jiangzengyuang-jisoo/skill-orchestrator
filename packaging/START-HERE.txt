@@ -1,10 +1,10 @@
-Skill Doctor 0.4.0  |  Windows x64 · Codex 公开内测版
+Skill Doctor 0.4.1  |  Windows x64 · Codex 公开内测版
 
 让 AI 助手安装
 
 先在本机启动并登录一次 Windows 版 Codex。把以下内容发给能操作本机文件和终端的 AI 助手。
 
-  请帮我安装 Skill Doctor，按 https://github.com/jiangzengyuang-jisoo/skill-doctor/blob/v0.4.0/INSTALL.md
+  请帮我安装 Skill Doctor，按 https://github.com/jiangzengyuang-jisoo/skill-doctor/blob/v0.4.1/INSTALL.md
   校验安装包、预检并说明影响，在对话里让我选独立托管或原生兼容。等我选好再安装并验证。不要关闭 Codex。
 
 若安装包已经下载，请把原 ZIP 和同名 .sha256 文件的位置告诉助手。只使用可信来源的完整安装包。
@@ -29,7 +29,7 @@ Skill Doctor 0.4.0  |  Windows x64 · Codex 公开内测版
 
 管理与升级
 
-从 0.1.0 至 0.3.1 的原版安装包升级，可直接用新版助手流程或上述两个入口之一，不必先卸载。
+从 0.1.0 至 0.4.0 的原版安装包升级，可直接用新版助手流程或上述两个入口之一，不必先卸载。
 安装器核对原文件后原地升级，保留个人技能、日志和配置备份。如果拒绝升级，请先核对报错和原文件。
 管理脚本可在 %USERPROFILE%\.skill-doctor 或指定的 SKILL_DOCTOR_HOME 中找到。请使用原 Windows 账户。
 
@@ -79,9 +79,14 @@ Skill Doctor 不上传数据、不自动收集反馈。会在本机保留最近 
 
 遇到问题
 
+自定义 CODEX_HOME 或 SKILL_DOCTOR_HOME 时，请使用带盘符的完整路径（如 D:\Tools\SkillDoctor）
+或完整 UNC 共享路径。新版会在写入前拒绝 \Tools\SkillDoctor、D:Tools 等路径。
+旧版如使用了缺少盘符的路径，请先将环境变量补全为原安装位置的完整路径，再使用新版升级、恢复或卸载。
+如果旧版卸载失败且 installation.json 已丢失，请先备份并核对残留文件。不要直接删除整个安装目录。
+
 要恢复原生模式，双击 Restore-Native.cmd，重启后使用新对话。无需卸载。
 若旧版因目录开关注释丢失，或因你已将原值为 true 的开关手动改回 true 而无法恢复，
-请从 0.4.0 解压目录运行 Restore-Native.cmd，再按升级说明操作。
+请从 0.4.1 解压目录运行 Restore-Native.cmd，再按升级说明操作。
 没有记录时，确认已完全重启 Codex，在本机新对话里明确要求调用 skill_doctor 的 search_skills。
 确认 Codex 允许本地 MCP。如果运行目录或配置被修改，程序会停止自动覆盖，请保留报错提示。
 若在 Codex 设置中切换 MCP 后出现配置冲突，请先备份 config.toml，核对 [mcp_servers.skill_doctor]

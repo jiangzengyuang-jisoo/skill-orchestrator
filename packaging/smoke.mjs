@@ -168,16 +168,65 @@ function run(name, approve = true, location = unpacked, expected = 0) {
   );
   return result.stdout + result.stderr;
 }
-function setup(args, expected = 0) {
-  const folder = join(unpacked, "runtime");
+function setup(args, expected = 0, env = environment, location = unpacked) {
+  const folder = join(location, "runtime");
   const result = spawnSync(join(folder, "node.exe"), [join(folder, "doctor.mjs"), "setup", ...args], {
-    cwd, env: environment, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "pipe"],
+    cwd, env, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "pipe"],
   });
   assert.equal(result.status, expected, result.error?.message || result.stdout + result.stderr);
   assert.equal(result.stderr, "");
   const json = JSON.parse(result.stdout);
   assert.equal(json.ok, expected === 0);
   return json;
+}
+function rejectAmbiguousDirectories() {
+  for (const variable of ["CODEX_HOME", "SKILL_DOCTOR_HOME"]) {
+    const path = variable === "CODEX_HOME" ? codex : home;
+    assert.match(path, /^[a-z]:\\/i);
+    for (const value of [path.slice(2), path.slice(2).replaceAll("\\", "/"), "C:relative"]) {
+      const env = { ...environment, [variable]: value };
+      for (const args of [["plan"], ["apply", "managed", "--confirm", "0".repeat(64)]]) {
+        assert.match(setup(args, 1, env).error, /绝对路径/);
+        assert.equal(text(config), original);
+        assert.equal(text(agents), rules);
+        assert.ok(!existsSync(home));
+      }
+    }
+  }
+  console.log("Ambiguous Windows paths rejected before preflight or writes");
+}
+function legacyPathCheck(location) {
+  const previousHome = join(user, "旧安装 M03");
+  const absolute = { ...environment, SKILL_DOCTOR_HOME: previousHome };
+  const relative = { ...absolute, SKILL_DOCTOR_HOME: previousHome.slice(2), CODEX_HOME: codex.slice(2) };
+  assert.equal(resolve(previousHome.slice(2)), previousHome);
+  const plan = setup(["plan"], 0, relative, location);
+  assert.equal(plan.version, "0.4.0");
+  const id = plan.choices.find((choice) => choice.mode === "managed").plan_id;
+  setup(["apply", "managed", "--confirm", id], 0, relative, location);
+  const state = join(previousHome, "installation.json");
+  const runtime = join(previousHome, "app");
+  assert.equal(JSON.parse(text(state)).locations.home, previousHome);
+  assert.ok(existsSync(join(runtime, "node.exe")));
+  const personal = join(previousHome, "skills", "keep.txt");
+  writeFileSync(personal, "keep");
+  const folder = join(unpacked, "runtime");
+  const uninstall = (env) => spawnSync(join(folder, "node.exe"), [
+    join(folder, "doctor.mjs"), "uninstall", "--confirmed",
+  ], { cwd, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+  const refused = uninstall(relative);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /绝对路径/);
+  assert.ok(existsSync(state) && existsSync(join(runtime, "node.exe")));
+  assert.equal(parse(text(config)).skills.include_instructions, false);
+  const result = uninstall(absolute);
+  assert.equal(result.status, 0, result.error?.message || result.stderr);
+  assert.match(result.stdout, /已卸载/);
+  assert.ok(!existsSync(state) && !existsSync(runtime));
+  assert.equal(text(personal), "keep");
+  assert.equal(text(config), original);
+  assert.equal(text(agents), rules);
+  console.log("0.4.0 root-relative installation recovered using full paths; app removed, personal files kept");
 }
 function applySetup(mode, plan = setup(["plan"])) {
   const choice = plan.choices.find((item) => item.mode === mode);
@@ -484,6 +533,7 @@ try {
   writeFileSync(config, original);
   writeFileSync(agents, rules);
   execFileSync("tar.exe", ["-xf", zip, "-C", user]);
+  rejectAmbiguousDirectories();
   assert.doesNotMatch(run("Restore-Native", false), /请重启/);
   assert.doesNotMatch(run("Disable"), /请重启/);
   run("Install", false);
@@ -603,6 +653,11 @@ try {
     assert.equal(text(config), original);
     assert.equal(text(agents), rules);
     assert.ok(!existsSync(join(home, "Uninstall.cmd")));
+    const previousAssistant = "Skill-Doctor-0.4.0-win-x64";
+    const previousAssistantZip = resolve("release", previousAssistant + ".zip");
+    assert.equal(sha(readFileSync(previousAssistantZip)), "f8ef5b9489bb3229b127e93d7761c50cc44f553576dc66f7b708d6c1e4484f33");
+    execFileSync("tar.exe", ["-xf", previousAssistantZip, "-C", user]);
+    legacyPathCheck(join(user, previousAssistant));
     for (const [from, folder] of [
       ["0.1.0", join(temp, "old-unpacked")],
       ["0.1.1", join(temp, "previous-unpacked")],
@@ -611,6 +666,7 @@ try {
       ["0.2.2", join(user, last)],
       ["0.3.0", join(user, unifiedSlug)],
       ["0.3.1", join(user, lastRelease)],
+      ["0.4.0", join(user, previousAssistant)],
     ]) await upgradeCheck(from, folder);
   }
   run("Managed");
