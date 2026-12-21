@@ -1,0 +1,30 @@
+{
+  "name": "skill-doctor",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "test": "npm run build && vitest run",
+    "doctor": "node dist/beta/main.js",
+    "package:win": "npm run build && node packaging/windows.mjs",
+    "smoke:win": "node packaging/smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "smol-toml": "1.9.1",
+    "yaml": "^2.8.2",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright-core": "1.66.0",
+    "rolldown": "1.5.1",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.0"
+  }
+}
